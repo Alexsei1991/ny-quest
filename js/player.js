@@ -210,16 +210,27 @@ function nextStep() {
   tick();
 })();
 
-(function start() {
+(async function start() {
   const card = document.getElementById('playCard');
   const params = new URLSearchParams(window.location.search);
+  const shortId = params.get('id');
   const raw = params.get('d');
-  if (!raw) {
+
+  if (!shortId && !raw) {
     card.innerHTML = `<h3 class="p-title">Открытка не найдена</h3><p class="p-text">Похоже, ссылка неполная.</p><a href="index.html" class="btn btn-red full-w">Создать новую открытку</a>`;
     return;
   }
+
   try {
-    const parsed = decodeData(raw);
+    let parsed = null;
+    if (shortId && window.CardDB) {
+      parsed = await CardDB.loadCard(shortId);
+    } else if (raw) {
+      parsed = decodeData(raw);
+    }
+
+    if (!parsed) throw new Error('not_found');
+
     slides = parsed.slides || [];
     showProgress = parsed.showProgress !== false;
     enableMusic = parsed.enableMusic !== false;
@@ -231,6 +242,7 @@ function nextStep() {
     if (!slides.length) throw new Error('empty');
     renderSlide();
   } catch (e) {
-    card.innerHTML = `<h3 class="p-title">Ссылка повреждена</h3><p class="p-text">Она оказалась слишком длинной и обрезалась при копировании.</p><a href="index.html" class="btn btn-red full-w">Собрать заново</a>`;
+    card.innerHTML = `<h3 class="p-title">Открытка не найдена</h3><p class="p-text">Возможно, ссылка устарела или введена с ошибкой.</p><a href="index.html" class="btn btn-red full-w">Собрать новую открытку</a>`;
   }
 })();
+

@@ -962,21 +962,91 @@ function encodeData(obj) {
   return btoa(bin).split('+').join('-').split('/').join('_').replace(/=+$/, '');
 }
 
-function openShareModal() {
-  const encoded = encodeData({ slides: slides, showProgress: showProgress, enableMusic: enableMusic, musicTrack: musicTrack, cardFrame: cardFrame });
+
+
+
+
+
+
+
+async function openShareModal() {
+  const modal = document.getElementById('payModal');
+  if (!modal) return;
+
+  const remaining = window.CardDB ? CardDB.getRemainingFree() : 3;
+
+  if (remaining <= 0 && !window._paidConfirmedOnce) {
+    const linkBox = document.getElementById('generatedLinkBox');
+    if (linkBox) {
+      linkBox.innerHTML = `
+        <div style="text-align:center;padding:8px 4px;">
+          <div style="font-size:0.95rem;font-weight:900;color:#b91c1c;margin-bottom:6px;">
+            Бесплатный лимит (3 открытки) исчерпан 🎄
+          </div>
+          <div style="font-size:0.84rem;color:#334155;margin-bottom:12px;">
+            Стоимость следующей открытки — <b>1 BYN</b>. После оплаты ссылка и QR-код откроются мгновенно!
+          </div>
+          <button type="button" class="btn btn-red full-w" onclick="confirmTestPayment()">
+            💳 Оплатить 1 BYN и получить ссылку
+          </button>
+        </div>
+      `;
+    }
+    modal.classList.remove('hidden');
+    return;
+  }
+
+  await finishGenerateAndShowModal(Boolean(window._paidConfirmedOnce));
+  window._paidConfirmedOnce = false;
+}
+
+async function confirmTestPayment() {
+  window._paidConfirmedOnce = true;
+  await openShareModal();
+}
+
+async function finishGenerateAndShowModal(isPaid) {
+  const modal = document.getElementById('payModal');
+  const linkBox = document.getElementById('generatedLinkBox');
+  if (linkBox) linkBox.textContent = 'Создаём короткую ссылку и QR-код... ⏳';
+  if (modal) modal.classList.remove('hidden');
+
+  const payload = {
+    slides: slides,
+    showProgress: showProgress,
+    enableMusic: enableMusic,
+    musicTrack: musicTrack,
+    cardFrame: cardFrame
+  };
+
   const rawUrl = window.location.href.split('?')[0];
   const base = rawUrl.endsWith('index.html') ? rawUrl.slice(0, -10) : rawUrl;
   const sep = base.endsWith('/') ? '' : '/';
-  currentPlayUrl = `${base}${sep}play.html?d=${encoded}`;
 
-  const linkBox = document.getElementById('generatedLinkBox');
-  if (linkBox) linkBox.textContent = currentPlayUrl;
+  try {
+    const shortId = await CardDB.saveCard(payload, isPaid);
+    currentPlayUrl = `${base}${sep}play.html?id=${shortId}`;
+  } catch (e) {
+    const encoded = encodeData(payload);
+    currentPlayUrl = `${base}${sep}play.html?d=${encoded}`;
+  }
+
+  const remAfter = window.CardDB ? CardDB.getRemainingFree() : 0;
+  if (linkBox) {
+    linkBox.innerHTML = `
+      <div style="word-break:break-all;font-weight:800;color:#1b4d3e;margin-bottom:6px;">${currentPlayUrl}</div>
+      <div style="font-size:0.75rem;color:#64748b;">
+        ${isPaid ? '✅ Оплачено (1 BYN)' : `🎁 Осталось бесплатных открыток: ${remAfter} из 3`}
+      </div>
+    `;
+  }
 
   if (window.QRious) {
     new QRious({
       element: document.getElementById('qrCanvas'),
       value: currentPlayUrl,
-      size: 360,
+      size: 400,
+      level: 'M',
       foreground: '#1b4d3e',
       background: '#ffffff'
     });
@@ -989,10 +1059,13 @@ function openShareModal() {
 
   const viberBtn = document.getElementById('viberShareBtn');
   if (viberBtn) viberBtn.href = 'viber://forward?text=' + encodeURIComponent(text + ' ' + currentPlayUrl);
-
-  const modal = document.getElementById('payModal');
-  if (modal) modal.classList.remove('hidden');
 }
+
+
+
+
+
+
 
 function closePayModal() {
   const modal = document.getElementById('payModal');
