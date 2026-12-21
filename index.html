@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Тепло — Интерактивные новогодние открытки</title>
+  <script>
+    const f = document.createElement('link');
+    f.rel = 'stylesheet';
+    f.href = 'https://fonts.googleapis' + '.com/css2?family=Bad+Script&family=Caveat:wght@700&family=Nunito:wght@500;700;800;900&display=swap';
+    document.head.appendChild(f);
+  </script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="ny-light">
+  <canvas id="snowCanvas"></canvas>
+
+  <!-- ШАПКА САЙТА -->
+  <header class="topbar">
+    <div class="brand" style="cursor:pointer;" onclick="showCatalog()">
+      <span class="brand-icon">🎄</span>
+      <div>
+        <div class="brand-title">Тёплая Открытка</div>
+        <div class="brand-sub">Интерактивные поздравления для близких</div>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button type="button" id="backToCatalogBtn" class="btn btn-soft hidden" onclick="showCatalog()">
+        ← На главную
+      </button>
+      <button type="button" id="topPayBtn" class="btn btn-red hidden" onclick="openShareModal()">
+        Получить ссылку ✨
+      </button>
+    </div>
+  </header>
+
+  <!-- ЭКРАН 1: ГЛАВНАЯ ВИТРИНА С ОДНОЙ БОЛЬШОЙ КАРТОЧКОЙ ПО ЦЕНТРУ -->
+  <section id="catalogScreen" class="catalog-wrap">
+    <div class="hero-box">
+      <div class="hero-pill">✨ Вместо обычной картинки в мессенджере</div>
+      <h1>Создай живую новогоднюю открытку</h1>
+      <p>Собери личное интерактивное поздравление за 2 минуты и отправь ссылкой в Telegram, Viber или Instagram</p>
+    </div>
+
+    <div class="single-card-center">
+      <div class="occasion-card active-card featured-card" onclick="openStudio('ny')">
+        <div class="card-ribbon">Новогодний выпуск 🎄</div>
+        <div class="occ-art big-art" id="catTreeArt"></div>
+        <h3>С Новым годом!</h3>
+        <p>Уютная зимняя открытка с 3D-сказкой, фотоколлажем, письмом Деду Морозу и тёплым пожеланием</p>
+        <div class="occ-footer">
+          <span class="occ-price">Бесплатно</span>
+          <span class="occ-cta">Создать открытку →</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ЭКРАН 2: СТУДИЯ КОНСТРУКТОРА -->
+  <main id="studioScreen" class="studio-layout hidden">
+    <section class="preview-column">
+      <div class="preview-hint">👆 Живой предпросмотр — так увидит получатель</div>
+
+      <div class="phone-mockup">
+        <div class="phone-notch"></div>
+        <div class="phone-screen" id="phoneScreen"></div>
+      </div>
+
+      <div class="preview-nav">
+        <button type="button" class="nav-pill" onclick="prevSlide()">← Назад</button>
+        <span id="slideCounter" class="slide-counter">Экран 1 из 3</span>
+        <button type="button" class="nav-pill" onclick="nextSlide()">Вперёд →</button>
+      </div>
+    </section>
+
+    <section class="editor-column">
+      <div class="editor-header">
+        <h2>Настрой свою открытку</h2>
+        <p>Выбирай экраны, меняй картинки и текст — всё сразу обновляется в телефоне</p>
+      </div>
+
+      <div class="slides-bar" id="slidesBar"></div>
+
+      <div class="add-slide-box">
+        <span class="add-label">+ Добавить экран:</span>
+        <button type="button" class="chip-btn" onclick="addSlide('quiz')">🎭 3D-Сказка</button>
+        <button type="button" class="chip-btn" onclick="addSlide('letter')">✉️ Письмо Деду Морозу</button>
+        <button type="button" class="chip-btn" onclick="addSlide('scratch')">❄️ Растопить иней</button>
+        <button type="button" class="chip-btn" onclick="addSlide('collage')">📸 Фотоколлаж</button>
+        <button type="button" class="chip-btn" onclick="addSlide('runaway')">🌠 Звезда желаний</button>
+        <button type="button" class="chip-btn" onclick="addSlide('globe')">🔮 Снежный шар</button>
+        <button type="button" class="chip-btn" onclick="addSlide('fortune')">☕ Предсказание</button>
+        <button type="button" class="chip-btn" onclick="addSlide('mood')">🎄 Сканер настроения</button>
+        <button type="button" class="chip-btn" onclick="addSlide('candle')">🕯️ Задуй свечу</button>
+        <button type="button" class="chip-btn" onclick="addSlide('clock')">🕰️ Без пяти двенадцать</button>
+      </div>
+
+
+      <div class="editor-card" id="slideEditor"></div>
+    </section>
+  </main>
+
+  <!-- МОДАЛКА ГОТОВОЙ ССЫЛКИ И QR-КОДА -->
+  <div id="payModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-badge">🎄 Открытка готова!</div>
+      <h3>Твоё поздравление собрано</h3>
+      <p class="modal-desc">
+        Отправь ссылку в мессенджер или скачай QR-код, чтобы распечатать и приклеить на подарок:
+      </p>
+
+      <!-- БЛОК QR-КОДА -->
+      <div class="qr-box">
+        <canvas id="qrCanvas"></canvas>
+<button type="button" class="qr-download-btn" onclick="downloadQR()">
+  📥 Скачать QR-код (PNG)
+</button>
+
+      </div>
+
+      <!-- АККУРАТНАЯ КОМПАКТНАЯ СТРОКА ССЫЛКИ -->
+      <div id="generatedLinkBox" class="link-box compact-link">https://...</div>
+
+      <div id="shareActions">
+        <button type="button" class="btn btn-green full-w" onclick="copyShareLink()">📋 Скопировать ссылку</button>
+        <div class="share-row">
+          <a id="tgShareBtn" class="btn btn-tg" target="_blank" rel="noopener">✈️ Telegram</a>
+          <a id="viberShareBtn" class="btn btn-viber">💜 Viber</a>
+        </div>
+      </div>
+
+      <button type="button" class="close-link" onclick="closePayModal()">Вернуться в конструктор</button>
+    </div>
+  </div>
+
+  <script src="js/qr.js"></script>
+  <script src="js/music.js"></script>
+  <script src="js/snowglobe.js"></script>
+  <script src="js/frost.js"></script>
+  <script src="js/fortune.js"></script>
+  <script src="js/finale.js"></script>
+  <script src="js/star.js"></script>
+  <script src="js/collage.js"></script>
+  <script src="js/letter.js"></script>
+  <script src="js/papercut.js"></script>
+  <script src="js/mood.js"></script>
+  <script src="js/candle.js"></script>
+  <script src="js/clock.js"></script>
+  <script src="js/builder.js"></script>
+</body>
+</html>
+
+

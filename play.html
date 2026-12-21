@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Тебе новогодняя открытка 🎄</title>
+  <script>
+    const f = document.createElement('link');
+    f.rel = 'stylesheet';
+    f.href = 'https://fonts.googleapis' + '.com/css2?family=Bad+Script&family=Caveat:wght@700&family=Nunito:wght@500;700;800;900&display=swap';
+    document.head.appendChild(f);
+  </script>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    body.play-page {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .play-card {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      max-width: 410px;
+      background: #ffffff;
+      border: 2px solid #e2e8f0;
+      border-radius: 28px;
+      padding: 28px 22px;
+      box-shadow: 0 20px 50px rgba(27, 77, 62, 0.14);
+      text-align: center;
+      animation: popIn 0.35s ease;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .play-progress {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #64748b;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body class="ny-light play-page">
+  <canvas id="snowCanvas"></canvas>
+
+  <div class="play-card" id="playCard">
+    <p style="color:#64748b; font-weight:700;">Загружаем открытку... 🎄</p>
+  </div>
+
+  <script src="js/music.js"></script>
+  <script src="js/snowglobe.js"></script>
+  <script src="js/frost.js"></script>
+  <script src="js/fortune.js"></script>
+  <script src="js/finale.js"></script>
+  <script src="js/star.js"></script>
+  <script src="js/collage.js"></script>
+  <script src="js/letter.js"></script>
+  <script src="js/papercut.js"></script>
+  <script src="js/mood.js"></script>
+  <script src="js/candle.js"></script>
+  <script src="js/clock.js"></script>
+  <script src="js/player.js"></script>
+</body>
+</html>
