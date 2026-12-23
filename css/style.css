@@ -1521,6 +1521,12 @@ textarea { min-height: 78px; resize: vertical; }
   opacity: 1;
 }
 
+/* ЗИМНИЙ ФОН ПОД СЛОЕМ ИНЕЯ (ЧТОБЫ БЕЛЫЙ ТЕКСТ БЫЛ ЧЁТКО ВИДЕН) */
+.p-card.frost-mode,
+.play-card.frost-mode {
+  background: linear-gradient(160deg, #162e58 0%, #1e40af 52%, #1b4d3e 100%) !important;
+  color: #ffffff;
+}
 
 
 

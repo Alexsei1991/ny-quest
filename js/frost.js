@@ -271,9 +271,9 @@
         // Заливаем стекло плотным морозным инеем + узоры по углам
         ctx.globalCompositeOperation = 'source-over';
         const grad = ctx.createLinearGradient(0, 0, W, H);
-        grad.addColorStop(0, 'rgba(224, 242, 254, 0.94)');
-        grad.addColorStop(0.5, 'rgba(186, 230, 253, 0.92)');
-        grad.addColorStop(1, 'rgba(240, 249, 255, 0.95)');
+        grad.addColorStop(0, '#e0f2fe');
+        grad.addColorStop(0.5, '#bae6fd');
+        grad.addColorStop(1, '#f0f9ff');
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, W, H);
 

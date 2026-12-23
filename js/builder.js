@@ -1024,11 +1024,14 @@ async function finishGenerateAndShowModal(isPaid) {
   const sep = base.endsWith('/') ? '' : '/';
 
   try {
+    if (!window.CardDB) throw new Error('Не подключён файл js/db.js');
     const shortId = await CardDB.saveCard(payload, isPaid);
     currentPlayUrl = `${base}${sep}play.html?id=${shortId}`;
   } catch (e) {
-    const encoded = encodeData(payload);
-    currentPlayUrl = `${base}${sep}play.html?d=${encoded}`;
+    if (linkBox) {
+      linkBox.innerHTML = `<div style="color:#b91c1c;font-weight:800;font-size:0.85rem;">Ошибка базы: ${escapeHtml(e.message)}</div>`;
+    }
+    return;
   }
 
   const remAfter = window.CardDB ? CardDB.getRemainingFree() : 0;

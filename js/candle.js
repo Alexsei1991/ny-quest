@@ -58,43 +58,67 @@
         micStream = null;
       }
     },
-    enableMic: function (isPlayer) {
+
+    enableMic: async function (isPlayer) {
       const btn = document.getElementById('candleMicBtn');
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        if (btn) btn.textContent = 'Просто нажми на огонёк 👆';
+        if (btn) btn.textContent = 'Нажми на огонёк свечи 👆';
         return;
       }
-      if (btn) btn.textContent = '🎤 Дуй на экран!...';
+      if (btn) btn.textContent = '🎤 Дуй на экран...';
 
-      navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+        });
         micStream = stream;
         const Ctx = window.AudioContext || window.webkitAudioContext;
         const ctx = new Ctx();
+        if (ctx.state === 'suspended') await ctx.resume();
+
         const src = ctx.createMediaStreamSource(stream);
         const analyser = ctx.createAnalyser();
         analyser.fftSize = 256;
         src.connect(analyser);
-        const data = new Uint8Array(analyser.frequencyBinCount);
+
+        const freqData = new Uint8Array(analyser.frequencyBinCount);
+        const timeData = new Uint8Array(analyser.fftSize);
 
         const checkBlow = () => {
           const stage = document.getElementById('candleStage');
           if (!stage || stage.classList.contains('blown') || !micStream) return;
-          analyser.getByteFrequencyData(data);
-          let sum = 0;
-          for (let i = 0; i < data.length; i++) sum += data[i];
-          const avg = sum / data.length;
 
-          if (avg > 42) {
+          analyser.getByteFrequencyData(freqData);
+          analyser.getByteTimeDomainData(timeData);
+
+          let freqSum = 0;
+          for (let i = 0; i < freqData.length; i++) freqSum += freqData[i];
+          const avgFreq = freqSum / freqData.length;
+
+          let maxPeak = 0;
+          for (let i = 0; i < timeData.length; i++) {
+            const amp = Math.abs(timeData[i] - 128);
+            if (amp > maxPeak) maxPeak = amp;
+          }
+
+          if (btn) {
+            const level = Math.min(5, Math.floor((avgFreq + maxPeak * 0.5) / 8));
+            btn.textContent = '🎤 Дуй сильнее: ' + '💨'.repeat(Math.max(1, level));
+          }
+
+          if (avgFreq > 16 || maxPeak > 26) {
             this.blowOut(isPlayer);
           } else {
             requestAnimationFrame(checkBlow);
           }
         };
         checkBlow();
-      }).catch(() => {
-        if (btn) btn.textContent = 'Нажми на огонёк свечи 👆';
-      });
+      } catch (e) {
+        if (btn) btn.textContent = 'Микрофон заблокирован — нажми на огонёк 🕯️';
+      }
     },
+
+
     blowOut: function (isPlayer) {
       const stage = document.getElementById('candleStage');
       if (!stage || stage.classList.contains('blown')) return;
