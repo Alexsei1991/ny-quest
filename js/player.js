@@ -73,14 +73,16 @@ function renderSlide() {
       <p class="p-text" style="font-size:1rem;">${escapeHtml(s.text)}</p>
       <button type="button" class="btn btn-red full-w" onclick="nextStep()">${escapeHtml(s.btnText || 'Открыть открытку')}</button>
     `;
-  } else if (s.type === 'quiz') {
+
+  } else if (s.type === 'ai') {
     card.innerHTML = `
       ${musicWidget}
       ${progress}
       <span class="p-badge">${escapeHtml(s.badge)}</span>
-      ${window.PaperCutScene ? PaperCutScene.renderHtml(s, true) : ''}
+      ${window.AiWish ? AiWish.renderHtml(s, true) : ''}
     `;
-    if (window.PaperCutScene) PaperCutScene.init();
+  }
+
   } else if (s.type === 'scratch') {
     card.classList.add('frost-mode');
     card.innerHTML = window.FrostWindow

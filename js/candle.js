@@ -1,7 +1,5 @@
 (function () {
   let smokeAnimId = null;
-  let micStream = null;
-  let audioCtx = null;
 
   window.WishCandle = {
     renderFullScreenCard: function (slideData, progressHtml, musicHtml, isPlayer) {
@@ -16,7 +14,7 @@
             ${escapeHtml(title)}
           </div>
           <div id="candleSubHint" style="text-align:center;font-size:0.78rem;font-weight:700;color:#94a3b8;margin-top:4px;">
-            Нажми на огонёк или подуй в микрофон 🕯️
+            Загадай желание и нажми на огонёк 🕯️
           </div>
         </div>
 
@@ -42,8 +40,8 @@
         </div>
 
         <div style="position:relative;z-index:20;">
-          <button type="button" id="candleMicBtn" class="btn btn-soft full-w" style="background:rgba(255,255,255,0.12);color:#fef9c3;border:1px solid rgba(254,249,195,0.35);" onclick="WishCandle.enableMic(${isPlayer ? 'true' : 'false'})">
-            💨 Задуть через микрофон
+          <button type="button" id="candleBlowBtn" class="btn btn-soft full-w" style="background:rgba(255,255,255,0.12);color:#fef9c3;border:1px solid rgba(254,249,195,0.35);" onclick="WishCandle.blowOut(${isPlayer ? 'true' : 'false'})">
+            💨 Задуть свечу
           </button>
 
           ${isPlayer
@@ -53,95 +51,10 @@
         </div>
       `;
     },
-    stopMic: function () {
-      if (micStream) {
-        micStream.getTracks().forEach(t => t.stop());
-        micStream = null;
-      }
-      if (audioCtx && audioCtx.state !== 'closed') {
-        audioCtx.close().catch(() => {});
-        audioCtx = null;
-      }
-    },
-    enableMic: async function (isPlayer) {
-      const btn = document.getElementById('candleMicBtn');
-
-      // Если микрофон уже заблокирован браузером мессенджера — сразу задуваем по повторному клику
-      if (btn && btn.dataset.fallback === '1') {
-        this.blowOut(isPlayer);
-        return;
-      }
-
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        this.blowOut(isPlayer);
-        return;
-      }
-
-      if (btn) btn.textContent = '🎤 Подключаем микрофон...';
-
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        micStream = stream;
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new Ctx();
-        if (audioCtx.state === 'suspended') await audioCtx.resume();
-
-        const src = audioCtx.createMediaStreamSource(stream);
-        const analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 512;
-        src.connect(analyser);
-
-        const timeData = new Uint8Array(analyser.fftSize);
-        let frames = 0;
-        let baseline = 0;
-
-        if (btn) btn.textContent = '🎤 Дуй прямо на телефон! 💨';
-
-        const checkBlow = () => {
-          const stage = document.getElementById('candleStage');
-          if (!stage || stage.classList.contains('blown') || !micStream) return;
-
-          analyser.getByteTimeDomainData(timeData);
-
-          let peak = 0;
-          for (let i = 0; i < timeData.length; i++) {
-            const amp = Math.abs(timeData[i] - 128);
-            if (amp > peak) peak = amp;
-          }
-
-          frames++;
-          // Первые 15 кадров (~0.25 сек) замеряем фоновый шум комнаты
-          if (frames <= 15) {
-            baseline = Math.max(baseline, peak);
-            requestAnimationFrame(checkBlow);
-            return;
-          }
-
-          if (btn) {
-            const bars = Math.min(5, Math.max(1, Math.round(peak / 5)));
-            btn.textContent = '🎤 Дуй сильнее: ' + '💨'.repeat(bars);
-          }
-
-          // Срабатывает при любом уверенном потоке воздуха выше фона
-          if (peak > Math.max(9, baseline + 5)) {
-            this.blowOut(isPlayer);
-          } else {
-            requestAnimationFrame(checkBlow);
-          }
-        };
-        checkBlow();
-      } catch (e) {
-        if (btn) {
-          btn.dataset.fallback = '1';
-          btn.textContent = '💨 Нажми сюда или на огонёк, чтобы задуть';
-        }
-      }
-    },
     blowOut: function (isPlayer) {
       const stage = document.getElementById('candleStage');
       if (!stage || stage.classList.contains('blown')) return;
       stage.classList.add('blown');
-      this.stopMic();
 
       if (navigator.vibrate) navigator.vibrate([30, 40, 50]);
 
@@ -150,8 +63,8 @@
       if (topT) topT.style.display = 'none';
       if (hint) hint.style.display = 'none';
 
-      const micBtn = document.getElementById('candleMicBtn');
-      if (micBtn) micBtn.classList.add('hidden');
+      const blowBtn = document.getElementById('candleBlowBtn');
+      if (blowBtn) blowBtn.classList.add('hidden');
 
       const nextB = document.getElementById(isPlayer ? 'candleNextBtn' : 'candlePreviewNextBtn');
       if (nextB) setTimeout(() => nextB.classList.remove('hidden'), 650);

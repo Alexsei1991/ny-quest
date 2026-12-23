@@ -118,14 +118,11 @@ let slides = [
     btnText: 'Открыть открытку'
   },
   {
-    type: 'quiz',
-    badge: 'Зимняя сказка',
-    title: 'Волшебство 2027 года',
-    pcSky: 'night',
-    pcBack: 'moon',
-    pcMid: 'sleigh',
-    pcFrame: 'circle',
-    wishText: 'Пусть в 2027 году каждый день будет похож на добрую зимнюю сказку!'
+    type: 'globe',
+    badge: 'Потряси шар',
+    title: 'Волшебство внутри',
+    figure: 'globe/1',
+    plaque: 'С Новым 2027 годом!'
   },
   {
     type: 'final',
@@ -158,7 +155,7 @@ function renderSlidesBar() {
   if (!bar) return;
   const names = {
     cover: 'Обложка',
-    quiz: '3D-Сказка',
+    ai: 'ИИ поможет',
     letter: 'Письмо',
     scratch: 'Растопить иней',
     collage: 'Фотоколлаж',
@@ -200,16 +197,15 @@ function nextSlide() {
 }
 function addSlide(type) {
   let newSlide;
-  if (type === 'quiz') {
+    if (type === 'ai') {
     newSlide = {
-      type: 'quiz',
-      badge: 'Зимняя сказка',
-      title: 'Волшебство 2027 года',
-      pcSky: 'night',
-      pcBack: 'moon',
-      pcMid: 'sleigh',
-      pcFrame: 'circle',
-      wishText: 'Пусть в 2027 году каждый день будет похож на добрую зимнюю сказку!'
+      type: 'ai',
+      badge: 'ИИ-поздравление',
+      title: 'Волшебный ИИ-помощник',
+      aiRecipient: '',
+      aiTone: 'душевно и тепло',
+      aiDetails: '',
+      generatedText: 'Нажми «Сочинить поздравление с ИИ ✨», и нейросеть напишет тёплые слова на 2027 год!'
     };
 
   } else if (type === 'scratch') {
@@ -505,7 +501,7 @@ function renderEditor() {
   `;
 
   const isCustomArt = String(s.art || '').startsWith('data:image/');
-  const hideArtPicker = s.type === 'scratch' || s.type === 'quiz' || s.type === 'letter' || s.type === 'globe' || s.type === 'fortune' || s.type === 'final' || s.type === 'runaway' || s.type === 'mood' || s.type === 'candle' || s.type === 'clock' || s.type === 'collage';
+  const hideArtPicker = s.type === 'scratch' || s.type === 'ai' || s.type === 'letter' || s.type === 'globe' || s.type === 'fortune' || s.type === 'final' || s.type === 'runaway' || s.type === 'mood' || s.type === 'candle' || s.type === 'clock' || s.type === 'collage';
   const artPicker = `
     <div class="field-group">
       <label>Картинка на экране (выбери или загрузи свою)</label>
@@ -550,46 +546,27 @@ function renderEditor() {
       </div>
     `;
 
-  } else if (s.type === 'quiz') {
-    const skies = window.PaperCutScene ? PaperCutScene.skies : [];
-    const backs = window.PaperCutScene ? PaperCutScene.backs : [];
-    const mids = window.PaperCutScene ? PaperCutScene.mids : [];
-    const frames = window.PaperCutScene ? PaperCutScene.frames : [];
-
+   } else if (s.type === 'ai') {
     fieldsHtml += `
       <div class="field-group">
-        <label>1. Фон неба</label>
+        <label>Кому предназначено поздравление</label>
+        <input type="text" placeholder="Например: Маме Оле / Другу Максиму / Коллеге" value="${escapeHtml(s.aiRecipient || '')}" oninput="updateField('aiRecipient', this.value)" />
+      </div>
+      <div class="field-group">
+        <label>Стиль поздравления</label>
         <div class="frame-picker" style="grid-template-columns: repeat(2, 1fr);">
-          ${skies.map(it => `<button type="button" class="frame-choice ${(s.pcSky || 'sky1') === it.id ? 'active' : ''}" onclick="updateField('pcSky','${it.id}');renderEditor()">${it.label}</button>`).join('')}
+          <button type="button" class="frame-choice ${(s.aiTone || 'душевно и тепло') === 'душевно и тепло' ? 'active' : ''}" onclick="updateField('aiTone','душевно и тепло');renderEditor()">💖 Душевно и тепло</button>
+          <button type="button" class="frame-choice ${s.aiTone === 'с добрым юмором и шутками' ? 'active' : ''}" onclick="updateField('aiTone','с добрым юмором и шутками');renderEditor()">😄 С юмором</button>
+          <button type="button" class="frame-choice ${s.aiTone === 'торжественно и красиво' ? 'active' : ''}" onclick="updateField('aiTone','торжественно и красиво');renderEditor()">🥂 Торжественно</button>
+          <button type="button" class="frame-choice ${s.aiTone === 'коротко, ярко и по-современному' ? 'active' : ''}" onclick="updateField('aiTone','коротко, ярко и по-современному');renderEditor()">⚡ Коротко и ярко</button>
         </div>
       </div>
       <div class="field-group">
-        <label>2. Дальний план</label>
-        <div class="frame-picker" style="grid-template-columns: repeat(2, 1fr);">
-          ${backs.map(it => `<button type="button" class="frame-choice ${(s.pcBack || 'back1') === it.id ? 'active' : ''}" onclick="updateField('pcBack','${it.id}');renderEditor()">${it.label}</button>`).join('')}
-        </div>
+        <label>Увлечения или детали (чтобы ИИ попал в точку)</label>
+        <textarea placeholder="Например: любит путешествия, кофе, котов и мечтает о новой машине" oninput="updateField('aiDetails', this.value)">${escapeHtml(s.aiDetails || '')}</textarea>
       </div>
       <div class="field-group">
-        <label>3. Главный сюжет (средний слой)</label>
-        <div class="frame-picker" style="grid-template-columns: repeat(2, 1fr);">
-          ${mids.map(it => `<button type="button" class="frame-choice ${(s.pcMid || 'mid1') === it.id ? 'active' : ''}" onclick="updateField('pcMid','${it.id}');renderEditor()">${it.label}</button>`).join('')}
-        </div>
-      </div>
-      <div class="field-group">
-        <label>4. Передняя бумажная рамка</label>
-        <div class="frame-picker" style="grid-template-columns: repeat(2, 1fr);">
-          ${frames.map(it => `<button type="button" class="frame-choice ${(s.pcFrame || 'wave') === it.id ? 'active' : ''}" onclick="updateField('pcFrame','${it.id}');renderEditor()">${it.label}</button>`).join('')}
-        </div>
-      </div>
-      <div class="field-group">
-        <label>Поздравление под 3D-сценой (выбери или напиши своё)</label>
-        <div class="frame-picker" style="grid-template-columns: repeat(2, 1fr); margin-bottom: 8px;">
-          <button type="button" class="frame-choice" onclick="updateField('wishText','Пусть в 2027 году каждый день будет похож на добрую зимнюю сказку!');renderEditor()">✨ Зимняя сказка</button>
-          <button type="button" class="frame-choice" onclick="updateField('wishText','Пусть волшебство новогодней ночи останется с тобой на весь 2027 год!');renderEditor()">🎄 Новогоднее чудо</button>
-          <button type="button" class="frame-choice" onclick="updateField('wishText','Пусть в твоём доме всегда живут тепло, уют, любовь и звонкий смех!');renderEditor()">🏡 Тепло и уют</button>
-          <button type="button" class="frame-choice" onclick="updateField('wishText','Верь в чудеса — в новом году сбудутся самые заветные мечты!');renderEditor()">🦌 Вера в мечту</button>
-        </div>
-        <textarea oninput="updateField('wishText', this.value)">${escapeHtml(s.wishText || '')}</textarea>
+        <button type="button" class="btn btn-red full-w" onclick="AiWish.generate(false)">✨ Сгенерировать текст прямо сейчас</button>
       </div>
     `;
 
@@ -855,16 +832,17 @@ function renderPhonePreview() {
         <button type="button" class="btn btn-red full-w" onclick="nextSlide()">${escapeHtml(s.btnText)}</button>
       </div>
     `;
-  } else if (s.type === 'quiz') {
+
+  } else if (s.type === 'ai') {
     screen.innerHTML = `
       ${musicWidget}
       <div class="p-card frame-${cardFrame}">
         ${progressBar}
         <span class="p-badge">${escapeHtml(s.badge)}</span>
-        ${window.PaperCutScene ? PaperCutScene.renderHtml(s, false) : ''}
+        ${window.AiWish ? AiWish.renderHtml(s, false) : ''}
       </div>
     `;
-    if (window.PaperCutScene) PaperCutScene.init();
+
   } else if (s.type === 'scratch') {
     screen.innerHTML = `<div class="p-card frame-${cardFrame} frost-mode">${FrostWindow.renderFullScreenCard(s, progressBar, musicWidget, false)}</div>`;
     FrostWindow.init(s, null);
