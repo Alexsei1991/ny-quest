@@ -1,6 +1,7 @@
 (function () {
   let smokeAnimId = null;
   let micStream = null;
+  let audioCtx = null;
 
   window.WishCandle = {
     renderFullScreenCard: function (slideData, progressHtml, musicHtml, isPlayer) {
@@ -57,56 +58,72 @@
         micStream.getTracks().forEach(t => t.stop());
         micStream = null;
       }
+      if (audioCtx && audioCtx.state !== 'closed') {
+        audioCtx.close().catch(() => {});
+        audioCtx = null;
+      }
     },
-
     enableMic: async function (isPlayer) {
       const btn = document.getElementById('candleMicBtn');
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        if (btn) btn.textContent = 'Нажми на огонёк свечи 👆';
+
+      // Если микрофон уже заблокирован браузером мессенджера — сразу задуваем по повторному клику
+      if (btn && btn.dataset.fallback === '1') {
+        this.blowOut(isPlayer);
         return;
       }
-      if (btn) btn.textContent = '🎤 Дуй на экран...';
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        this.blowOut(isPlayer);
+        return;
+      }
+
+      if (btn) btn.textContent = '🎤 Подключаем микрофон...';
 
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-        });
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         micStream = stream;
         const Ctx = window.AudioContext || window.webkitAudioContext;
-        const ctx = new Ctx();
-        if (ctx.state === 'suspended') await ctx.resume();
+        audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') await audioCtx.resume();
 
-        const src = ctx.createMediaStreamSource(stream);
-        const analyser = ctx.createAnalyser();
-        analyser.fftSize = 256;
+        const src = audioCtx.createMediaStreamSource(stream);
+        const analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 512;
         src.connect(analyser);
 
-        const freqData = new Uint8Array(analyser.frequencyBinCount);
         const timeData = new Uint8Array(analyser.fftSize);
+        let frames = 0;
+        let baseline = 0;
+
+        if (btn) btn.textContent = '🎤 Дуй прямо на телефон! 💨';
 
         const checkBlow = () => {
           const stage = document.getElementById('candleStage');
           if (!stage || stage.classList.contains('blown') || !micStream) return;
 
-          analyser.getByteFrequencyData(freqData);
           analyser.getByteTimeDomainData(timeData);
 
-          let freqSum = 0;
-          for (let i = 0; i < freqData.length; i++) freqSum += freqData[i];
-          const avgFreq = freqSum / freqData.length;
-
-          let maxPeak = 0;
+          let peak = 0;
           for (let i = 0; i < timeData.length; i++) {
             const amp = Math.abs(timeData[i] - 128);
-            if (amp > maxPeak) maxPeak = amp;
+            if (amp > peak) peak = amp;
+          }
+
+          frames++;
+          // Первые 15 кадров (~0.25 сек) замеряем фоновый шум комнаты
+          if (frames <= 15) {
+            baseline = Math.max(baseline, peak);
+            requestAnimationFrame(checkBlow);
+            return;
           }
 
           if (btn) {
-            const level = Math.min(5, Math.floor((avgFreq + maxPeak * 0.5) / 8));
-            btn.textContent = '🎤 Дуй сильнее: ' + '💨'.repeat(Math.max(1, level));
+            const bars = Math.min(5, Math.max(1, Math.round(peak / 5)));
+            btn.textContent = '🎤 Дуй сильнее: ' + '💨'.repeat(bars);
           }
 
-          if (avgFreq > 16 || maxPeak > 26) {
+          // Срабатывает при любом уверенном потоке воздуха выше фона
+          if (peak > Math.max(9, baseline + 5)) {
             this.blowOut(isPlayer);
           } else {
             requestAnimationFrame(checkBlow);
@@ -114,11 +131,12 @@
         };
         checkBlow();
       } catch (e) {
-        if (btn) btn.textContent = 'Микрофон заблокирован — нажми на огонёк 🕯️';
+        if (btn) {
+          btn.dataset.fallback = '1';
+          btn.textContent = '💨 Нажми сюда или на огонёк, чтобы задуть';
+        }
       }
     },
-
-
     blowOut: function (isPlayer) {
       const stage = document.getElementById('candleStage');
       if (!stage || stage.classList.contains('blown')) return;
@@ -138,7 +156,6 @@
       const nextB = document.getElementById(isPlayer ? 'candleNextBtn' : 'candlePreviewNextBtn');
       if (nextB) setTimeout(() => nextB.classList.remove('hidden'), 650);
 
-      // Медленная тонкая струйка дыма строго из верхнего фитиля свечи
       cancelAnimationFrame(smokeAnimId);
       const canvas = document.getElementById('candleSmokeCanvas');
       if (!canvas) return;
@@ -154,11 +171,9 @@
         ctx.clearRect(0, 0, W, H);
         t += 0.025;
 
-        // Плавно затухает за ~6 секунд
         const fade = Math.max(0, 1 - t / 11);
         if (fade <= 0) return;
 
-        // Рисуем 2 тонкие переплетающиеся нити дыма от фитиля вверх
         for (let strand = 0; strand < 2; strand++) {
           ctx.beginPath();
           for (let h = 0; h <= 68; h += 2) {
