@@ -1,5 +1,5 @@
 (function () {
-  const SUPABASE_URL = 'https://txozunbvwfngljylaelg.supabase.co/rest/v1';
+  const SUPABASE_URL = 'https://supabase.co'.trim().replace(/\/+$/, 'https://txozunbvwfngljylaelg.supabase.co/rest/v1/');
   const SUPABASE_KEY = 'sb_publishable_WpcgNCyOUUC0ilwCmlwXpA_niJtVJSk';
 
   const FREE_LIMIT = 3;
