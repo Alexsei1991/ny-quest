@@ -1,5 +1,6 @@
 (function () {
-  const FUNC_URL = 'https://txozunbvwfngljylaelg.supabase.co';
+  const PROJECT_HOST = 'txozunbvwfngljylaelg.supabase.co';
+  const FUNC_URL = 'https://' + PROJECT_HOST + '/functions/v1/generate-wish';
   const SUPABASE_KEY = 'sb_publishable_WpcgNCyOUUC0ilwCmlwXpA_niJtVJSk';
 
   window.AiWish = {
@@ -56,7 +57,12 @@
             'apikey': SUPABASE_KEY,
             'Authorization': 'Bearer ' + SUPABASE_KEY
           },
-          body: JSON.stringify({ recipient, tone, details })
+          body: JSON.stringify({
+            recipient,
+            tone,
+            details,
+            seed: Math.random()
+          })
         });
 
         const data = await res.json();
@@ -66,6 +72,9 @@
 
         if (box) {
           box.style.opacity = '1';
+          box.style.fontFamily = "'Bad Script', cursive";
+          box.style.fontSize = '1.28rem';
+          box.style.color = '#1b4d3e';
           box.textContent = data.text;
         }
         if (!isPlayer && typeof updateField === 'function') {
@@ -75,7 +84,10 @@
       } catch (e) {
         if (box) {
           box.style.opacity = '1';
-          box.textContent = 'Пусть 2027 год принесёт тебе столько счастья, тепла и ярких побед, сколько звёзд на зимнем небе! С Новым годом! ✨';
+          box.style.fontFamily = "'Nunito', sans-serif";
+          box.style.fontSize = '0.85rem';
+          box.style.color = '#b91c1c';
+          box.textContent = 'Ошибка ИИ: ' + (e.message || 'нет ответа от сервера');
         }
       } finally {
         if (btn) {

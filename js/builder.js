@@ -945,15 +945,23 @@ function encodeData(obj) {
 
 
 
-
-
 async function openShareModal() {
   const modal = document.getElementById('payModal');
   if (!modal) return;
 
   const remaining = window.CardDB ? CardDB.getRemainingFree() : 3;
+  const qrCanvas = document.getElementById('qrCanvas');
+  const qrWrap = qrCanvas ? qrCanvas.parentElement : null;
+  const copyBtn = document.getElementById('copyLinkBtn');
+  const tgBtn = document.getElementById('tgShareBtn');
+  const viberBtn = document.getElementById('viberShareBtn');
 
   if (remaining <= 0 && !window._paidConfirmedOnce) {
+    if (qrWrap) qrWrap.style.display = 'none';
+    if (copyBtn) copyBtn.style.display = 'none';
+    if (tgBtn) tgBtn.style.display = 'none';
+    if (viberBtn) viberBtn.style.display = 'none';
+
     const linkBox = document.getElementById('generatedLinkBox');
     if (linkBox) {
       linkBox.innerHTML = `
@@ -974,73 +982,15 @@ async function openShareModal() {
     return;
   }
 
+  if (qrWrap) qrWrap.style.display = '';
+  if (copyBtn) copyBtn.style.display = '';
+  if (tgBtn) tgBtn.style.display = '';
+  if (viberBtn) viberBtn.style.display = '';
+
   await finishGenerateAndShowModal(Boolean(window._paidConfirmedOnce));
   window._paidConfirmedOnce = false;
 }
 
-async function confirmTestPayment() {
-  window._paidConfirmedOnce = true;
-  await openShareModal();
-}
-
-async function finishGenerateAndShowModal(isPaid) {
-  const modal = document.getElementById('payModal');
-  const linkBox = document.getElementById('generatedLinkBox');
-  if (linkBox) linkBox.textContent = 'Создаём короткую ссылку и QR-код... ⏳';
-  if (modal) modal.classList.remove('hidden');
-
-  const payload = {
-    slides: slides,
-    showProgress: showProgress,
-    enableMusic: enableMusic,
-    musicTrack: musicTrack,
-    cardFrame: cardFrame
-  };
-
-  const rawUrl = window.location.href.split('?')[0];
-  const base = rawUrl.endsWith('index.html') ? rawUrl.slice(0, -10) : rawUrl;
-  const sep = base.endsWith('/') ? '' : '/';
-
-  try {
-    if (!window.CardDB) throw new Error('Не подключён файл js/db.js');
-    const shortId = await CardDB.saveCard(payload, isPaid);
-    currentPlayUrl = `${base}${sep}play.html?id=${shortId}`;
-  } catch (e) {
-    if (linkBox) {
-      linkBox.innerHTML = `<div style="color:#b91c1c;font-weight:800;font-size:0.85rem;">Ошибка базы: ${escapeHtml(e.message)}</div>`;
-    }
-    return;
-  }
-
-  const remAfter = window.CardDB ? CardDB.getRemainingFree() : 0;
-  if (linkBox) {
-    linkBox.innerHTML = `
-      <div style="word-break:break-all;font-weight:800;color:#1b4d3e;margin-bottom:6px;">${currentPlayUrl}</div>
-      <div style="font-size:0.75rem;color:#64748b;">
-        ${isPaid ? '✅ Оплачено (1 BYN)' : `🎁 Осталось бесплатных открыток: ${remAfter} из 3`}
-      </div>
-    `;
-  }
-
-  if (window.QRious) {
-    new QRious({
-      element: document.getElementById('qrCanvas'),
-      value: currentPlayUrl,
-      size: 400,
-      level: 'M',
-      foreground: '#1b4d3e',
-      background: '#ffffff'
-    });
-  }
-
-  const text = 'Тебе новогодняя интерактивная открытка 🎄';
-  const tgBase = 'https://t.me' + '/share/url?url=';
-  const tgBtn = document.getElementById('tgShareBtn');
-  if (tgBtn) tgBtn.href = tgBase + encodeURIComponent(currentPlayUrl) + '&text=' + encodeURIComponent(text);
-
-  const viberBtn = document.getElementById('viberShareBtn');
-  if (viberBtn) viberBtn.href = 'viber://forward?text=' + encodeURIComponent(text + ' ' + currentPlayUrl);
-}
 
 
 
