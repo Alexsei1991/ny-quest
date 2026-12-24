@@ -244,7 +244,8 @@ function nextStep() {
     if (!slides.length) throw new Error('empty');
     renderSlide();
   } catch (e) {
-    card.innerHTML = `<h3 class="p-title">Открытка не найдена</h3><p class="p-text">Возможно, ссылка устарела или введена с ошибкой.</p><a href="index.html" class="btn btn-red full-w">Собрать новую открытку</a>`;
+    card.innerHTML = `<h3 class="p-title">Открытка не найдена</h3><p class="p-text">Ошибка: ${escapeHtml(e.message)}</p><a href="index.html" class="btn btn-red full-w">Собрать новую открытку</a>`;
   }
 })();
+
 
